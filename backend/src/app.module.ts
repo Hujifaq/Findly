@@ -5,6 +5,8 @@ import { AppService } from './app.service.js';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { envSchema } from './config/env.validation.js';
 import { MongooseModule } from '@nestjs/mongoose';
+import { PrismaModule } from './prisma/prisma.module.js';
+import { HealthModule } from './health/health.module.js';
 
 
 
@@ -33,6 +35,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
 
     }),
+    PrismaModule,
+    HealthModule,
    
   ],
   controllers: [AppController],

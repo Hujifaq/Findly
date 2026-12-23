@@ -4,6 +4,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import  helmet from 'helmet';
+import { AllExceptionsFilter } from './common/filters/all-exceptions/all-exceptions.filter.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
@@ -16,13 +17,15 @@ async function bootstrap() {
     .map(o => o.trim()),
     credentials: true,
   });
-  app.setGlobalPrefix('api');
-  app.useGlobalPipes(new ValidationPipe({
+  app.setGlobalPrefix('api', {exclude: ['health']});
+    app.useGlobalPipes(new ValidationPipe({
     whitelist: true,
     forbidNonWhitelisted: true,
     transform: true,
-  })
-);
+  }));
+  app.useGlobalFilters(new AllExceptionsFilter());
+  app.enableShutdownHooks();
+
 
   const config = new DocumentBuilder()
     .setTitle('Findly API')
