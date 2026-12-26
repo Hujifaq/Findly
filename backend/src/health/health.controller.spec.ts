@@ -7,7 +7,7 @@ import { HealthController } from './health.controller.js';
 import { PostgresHealthIndicator } from './postgres.health.js';
 import { RedisHealthIndicator } from './redis.health.js';
 
-const up = async (key: string) => ({ [key]: { status: 'up' as const } });
+const up = async (key: string) => ({ [key]: { status: 'up' as 'up' | 'down' } });
 const down = async (key: string) => ({ [key]: { status: 'down' as const } });
 
 describe('GET /health', () => {
