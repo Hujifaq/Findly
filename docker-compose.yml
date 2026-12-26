@@ -53,6 +53,7 @@ services:
       MONGO_URI: mongodb://admin:${MONGO_PASSWORD}@mongo:27017/findly?authSource=admin
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3001}
       REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET?JWT_SECRET is required}
     depends_on:
       postgres:
         condition: service_healthy

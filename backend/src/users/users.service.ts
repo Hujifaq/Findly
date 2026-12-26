@@ -68,4 +68,10 @@ export class UsersService {
     }
     throw error;
   }
+
+  findByEmailForAuth(email: string){
+    return this.prisma.user.findUnique({
+        where: { email: email.toLowerCase() },
+    })
+  }
 }
