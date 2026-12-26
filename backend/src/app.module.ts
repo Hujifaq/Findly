@@ -8,6 +8,7 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { HealthModule } from './health/health.module.js';
 import { RedisModule } from './redis/redis.module.js';
+import { UsersModule } from './users/users.module.js';
 
 
 
@@ -39,6 +40,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     PrismaModule,
     HealthModule,
     RedisModule,
+    UsersModule,
    
   ],
   controllers: [AppController],
