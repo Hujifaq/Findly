@@ -5,5 +5,6 @@ export const envSchema = z.object({
     DATABASE_URL: z.url(),
     MONGO_URI: z.string().startsWith('mongodb'),
     CORS_ORIGINS: z.string().min(1),
+    REDIS_URL: z.url(),
 
 });

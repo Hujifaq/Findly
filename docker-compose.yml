@@ -52,6 +52,7 @@ services:
       DATABASE_URL: postgresql://admin:${POSTGRES_PASSWORD}@postgres:5432/findly
       MONGO_URI: mongodb://admin:${MONGO_PASSWORD}@mongo:27017/findly?authSource=admin
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3001}
+      REDIS_URL: redis://redis:6379
     depends_on:
       postgres:
         condition: service_healthy
