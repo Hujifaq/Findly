@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  UnauthorizedException,
 } from '@nestjs/common';
 import type { UserEntity } from '../users/entities/user.entity.js';
 import { UsersService } from '../users/users.service.js';
@@ -9,8 +10,12 @@ import type { RegisterDto } from './dto/register.dto.js';
 import { JwtService } from '@nestjs/jwt';
 import { hash, verify } from 'argon2';
 import type { Role } from '../generated/prisma/client.js';
+import { createHash, randomBytes } from 'node:crypto';
+import { PrismaService } from '../prisma/prisma.service.js';
 
+export const REFRESH_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 วันนน
 
+const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
 export interface AuthUser {
     id: string;
     role: Role;
@@ -24,6 +29,7 @@ export class AuthService {
   constructor(
     private readonly users: UsersService,
     private readonly jwt: JwtService,
+    private readonly prisma: PrismaService,
   ) {}
 
   async register(dto: RegisterDto): Promise<UserEntity> {
@@ -59,12 +65,62 @@ export class AuthService {
     return { id: user.id, role: user.role };
   }
 
-  // ③ ออก token
-  async login(user: AuthUser): Promise<{ accessToken: string }> {
+  // ออก token + refresh token
+  async login(user: AuthUser) {
     const accessToken = await this.jwt.signAsync({
-      sub: user.id,
-      role: user.role,
+        sub: user.id,
+        role: user.role,
     });
-    return { accessToken };
+
+    const refreshToken = randomBytes(32).toString('base64url');
+    await this.prisma.refreshToken.create({
+        data: {
+            userId: user.id,
+            tokenHash: sha256(refreshToken),
+            expiresAt: new Date(Date.now() + REFRESH_TTL_MS),
+        },
+    });
+    return { accessToken, refreshToken };
   }
-}
+
+  // หมุ่น Token ใหม่ ทำให้ใช้อันเก่าได้ครั้งเดียว
+  async refresh(token: string | undefined) {
+    const stored = token 
+        ? await this.prisma.refreshToken.findUnique({
+            where: { tokenHash: sha256(token)},
+            include: { user: true},
+        })
+        : null;
+         if (!stored) {
+      throw new UnauthorizedException('Invalid refresh token');
+    }
+
+    const { count } = await this.prisma.refreshToken.updateMany({
+        where: { id: stored.id, revokedAt: null },
+        data: { revokedAt: new Date() },
+    });
+
+
+    // ถ้า count เป็น 0 แสดงว่า token นี้ถูกใช้ไปแล้ว ยกเลิกtokenของuser
+    if (count === 0) {
+        await this.prisma.refreshToken.updateMany({
+            where: { userId: stored.userId, revokedAt: null },
+            data: { revokedAt: new Date() },
+        });
+        throw new UnauthorizedException('Invalid refresh token');
+    }
+    if (stored.expiresAt < new Date() || stored.user.isBlocked) {
+      throw new UnauthorizedException('Invalid refresh token');
+    }
+     return this.login({ id: stored.user.id, role: stored.user.role});   
+    }
+
+    async logout(token: string | undefined): Promise<void> {
+        if(!token) return;
+        await this.prisma.refreshToken.updateMany({
+            where: {tokenHash: sha256(token), revokedAt: null},
+            data: { revokedAt: new Date() },
+        });
+    }
+  }
+
