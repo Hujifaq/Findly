@@ -14,6 +14,7 @@ import { AuthService, type AuthUser } from './auth.service.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
 import type { CookieOptions, Request, Response } from 'express';
+import { JwtAuthGuard } from '../common/guards/jwt-auth.guard.js';
 
 const REFRESH_COOKIE = 'refresh_token';
 
@@ -63,15 +64,15 @@ export class AuthController {
   @Post('logout')
   @HttpCode(204)
   async logout(
-    @Req() req: Request,
+    @Req() req: Requet,
     @Res({ passthrough: true }) res: Response,
   ) {
     await this.auth.logout(readRefreshCookie(req));
     res.clearCookie(REFRESH_COOKIE, cookieOptions);
   }
 
+  @UseGuards(JwtAuthGuard)
   @Get('me')
-  @UseGuards(AuthGuard('jwt'))
   @ApiBearerAuth()
   me(@Req() req: Request & { user: AuthUser }) {
     return req.user;
