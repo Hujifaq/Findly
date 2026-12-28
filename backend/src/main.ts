@@ -5,6 +5,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import  helmet from 'helmet';
 import { AllExceptionsFilter } from './common/filters/all-exceptions/all-exceptions.filter.js';
+import cookieParser from 'cookie-parser';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
@@ -12,6 +13,7 @@ async function bootstrap() {
   });
   const configService = app.get(ConfigService);
   app.use(helmet());
+  app.use(cookieParser());
   app.enableCors({
     origin: configService.getOrThrow<string>('CORS_ORIGINS').split(',')
     .map(o => o.trim()),
