@@ -6,11 +6,13 @@ import { ConfigService } from '@nestjs/config';
 import  helmet from 'helmet';
 import { AllExceptionsFilter } from './common/filters/all-exceptions/all-exceptions.filter.js';
 import cookieParser from 'cookie-parser';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     instrument: ObserveInstrument,
   });
+  app.set('trust proxy', 1);
   const configService = app.get(ConfigService);
   app.use(helmet());
   app.use(cookieParser());

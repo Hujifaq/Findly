@@ -6,9 +6,12 @@ import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { LocalStrategy } from './strategies/local.strategy.js';
 import { JwtStrategy } from './strategies/jwt.strategy.js';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { loginThrottle } from './login-throttle.js'
 
 @Module({
   imports: [UsersModule,
+    ThrottlerModule.forRoot(loginThrottle),
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({

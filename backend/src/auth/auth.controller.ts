@@ -15,6 +15,7 @@ import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
 import type { CookieOptions, Request, Response } from 'express';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard.js';
+import { ThrottlerGuard } from '@nestjs/throttler'
 
 
 const REFRESH_COOKIE = 'refresh_token';
@@ -36,10 +37,9 @@ export class AuthController {
   register(@Body() dto: RegisterDto) {
     return this.auth.register(dto);
   }
-
+  @UseGuards(ThrottlerGuard, AuthGuard('local'))
   @Post('login')
   @HttpCode(200)
-  @UseGuards(AuthGuard('local'))
   @ApiBody({ type: LoginDto })
   async login(
     @Req() red: Request & { user: AuthUser },
