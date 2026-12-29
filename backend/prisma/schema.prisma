@@ -52,3 +52,14 @@ model RefreshToken {
   @@index ([userId])
   @@map("refresh_tokens")
 }
+
+model LoginAttempt {
+  id        String   @id @default(uuid())
+  email     String
+  ip        String
+  createdAt DateTime @default(now())
+
+  @@index([email, createdAt])
+  @@index([ip, createdAt])
+  @@map("login_attempts")
+}

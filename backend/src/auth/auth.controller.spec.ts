@@ -16,6 +16,7 @@ import { ConfigService } from '@nestjs/config';
 import cookieParser from 'cookie-parser';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { JwtStrategy } from './strategies/jwt.strategy.js';
+import { ThrottlerGuard } from '@nestjs/throttler';
 
 type Row = {
   id: string;
@@ -32,6 +33,9 @@ const matches = (row: Row, where: Partial<Row>) =>
   Object.entries(where).every(([k, v]) => row[k as keyof Row] === v);
 
 const prisma = {
+  loginAttempt: {
+    create: vi.fn()
+  },
   refreshToken: {
     create: async ({ data }: { data: Omit<Row, 'id' | 'revokedAt'> }) => {
       rows.push({ ...data, id: String(rows.length + 1), revokedAt: null });
@@ -86,7 +90,10 @@ describe('POST /auth/register', () => {
           },
         },
       ],
-    }).compile();
+        })
+      .overrideGuard(ThrottlerGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
 
     app = moduleRef.createNestApplication();
     app.use(cookieParser());

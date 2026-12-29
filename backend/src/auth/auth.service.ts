@@ -32,6 +32,12 @@ export class AuthService {
     private readonly prisma: PrismaService,
   ) {}
 
+  async recordFailedLogin(email: string, ip: string): Promise<void> {
+    await this.prisma.loginAttempt.create({
+        data: { email: email.trim().toLowerCase().slice(0, 254), ip },
+    });
+  }
+
   async register(dto: RegisterDto): Promise<UserEntity> {
     const passwordHash = await hash(dto.password);
 
