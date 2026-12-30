@@ -10,4 +10,6 @@ export class UserEntity implements Omit<User, 'passwordHash'> {
     isBlocked: boolean;
     createdAt: Date;
     updatedAt: Date;
+    lockedUntil: Date | null;
+    lockResetAt: Date | null;
 }

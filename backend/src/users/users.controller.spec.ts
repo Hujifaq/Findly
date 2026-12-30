@@ -12,7 +12,10 @@ const secret = 'test-secret-at-least-32-characters!';
 
 describe('GET /users', () => {
   let app: INestApplication<App>;
-  const users = { findAll: vi.fn().mockResolvedValue([]) };
+    const users = {
+    findAll: vi.fn().mockResolvedValue([]),
+    unlock: vi.fn().mockResolvedValue({}),
+  };
   const jwt = new JwtService({ secret });
 
   beforeAll(async () => {
@@ -31,6 +34,7 @@ describe('GET /users', () => {
 
   beforeEach(() => {
     users.findAll.mockClear();
+    users.unlock.mockClear();
   });
 
   afterAll(async () => {
@@ -55,5 +59,22 @@ describe('GET /users', () => {
   it('lets an admin list users', async () => {
     await getUsers('admin').expect(200);
     expect(users.findAll).toHaveBeenCalled();
+  });
+
+    const id = '3f2b8c1e-9d4a-4b7e-8c2f-1a5d6e7f8a9b';
+
+  const unlock = (role: string) =>
+    request(app.getHttpServer())
+      .patch(`/users/${id}/unlock`)
+      .set('Authorization', `Bearer ${jwt.sign({ sub: '1', role })}`);
+
+  it('does not let a customer unlock accounts', async () => {
+    await unlock('customer').expect(403);
+    expect(users.unlock).not.toHaveBeenCalled();
+  });
+
+  it('lets an admin unlock an account', async () => {
+    await unlock('admin').expect(200);
+    expect(users.unlock).toHaveBeenCalledWith(id);
   });
 });
