@@ -74,4 +74,8 @@ export class UsersService {
         where: { email: email.toLowerCase() },
     })
   }
+
+  unlock(id: string): Promise<UserEntity> {
+    return this.update(id, { lockedUntil: null, lockResetAt: new Date() });
+  }
 }

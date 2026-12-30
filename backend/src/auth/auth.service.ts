@@ -14,6 +14,9 @@ import { createHash, randomBytes } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 export const REFRESH_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 วันนน
+const MAX_FAILURES = 5;
+const FAILURE_WINDOW_MS = 15 * 60 * 1000; // 15 นาที
+const LOCK_MS = 30 * 60_000; // 30 นาที
 
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
 export interface AuthUser {
@@ -33,10 +36,34 @@ export class AuthService {
   ) {}
 
   async recordFailedLogin(email: string, ip: string): Promise<void> {
+    const normalized = email.trim().toLowerCase().slice(0, 254);
     await this.prisma.loginAttempt.create({
-        data: { email: email.trim().toLowerCase().slice(0, 254), ip },
+      data: { email: normalized, ip },
     });
+    await this.lockIfTooManyFailures(normalized);
   }
+
+  private async lockIfTooManyFailures(email: string): Promise<void> {
+    const user = await this.users.findByEmailForAuth(email);
+    if (!user || this.isLocked(user)) return;
+
+    const windowStart = Date.now() - FAILURE_WINDOW_MS;
+    const since = new Date(Math.max(windowStart, user.lockResetAt?.getTime() ?? 0));
+    const failures = await this.prisma.loginAttempt.count({
+      where: { email, createdAt: { gte: since } },
+    });
+
+    if (failures >= MAX_FAILURES) {
+      await this.users.update(user.id, {
+        lockedUntil: new Date(Date.now() + LOCK_MS),
+      });
+      
+    }   
+  }
+
+   private isLocked(user: { lockedUntil: Date | null }): boolean {
+      return user.lockedUntil !== null && user.lockedUntil > new Date();
+    }
 
   async register(dto: RegisterDto): Promise<UserEntity> {
     const passwordHash = await hash(dto.password);
@@ -65,7 +92,7 @@ export class AuthService {
       password,
     );
 
-    if (!user?.passwordHash || !passwordMatches || user.isBlocked) {
+    if (!user?.passwordHash || !passwordMatches || user.isBlocked || this.isLocked(user)) {
       return null;
     }
     return { id: user.id, role: user.role };

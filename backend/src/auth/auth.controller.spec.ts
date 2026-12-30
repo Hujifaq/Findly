@@ -34,7 +34,7 @@ const matches = (row: Row, where: Partial<Row>) =>
 
 const prisma = {
   loginAttempt: {
-    create: vi.fn()
+    create: vi.fn(), count: vi.fn().mockResolvedValue(0),
   },
   refreshToken: {
     create: async ({ data }: { data: Omit<Row, 'id' | 'revokedAt'> }) => {
