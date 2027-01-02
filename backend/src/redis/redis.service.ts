@@ -32,6 +32,10 @@ export class RedisService implements OnModuleDestroy {
         return this.client.ping();
     }
 
+    runScript(script: string, keys: string[], args: number[]){
+        return this.client.eval(script, keys.length, ...keys, ...args);
+    }
+
     async onModuleDestroy() {
         await this.client.quit();
     }
