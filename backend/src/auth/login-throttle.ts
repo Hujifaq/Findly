@@ -1,8 +1,8 @@
-import type { ThrottlerModuleOptions } from '@nestjs/throttler';
+import type { ThrottlerOptions } from '@nestjs/throttler'
 
 const MINUTE = 60_000;
 
-export const loginThrottle: ThrottlerModuleOptions = [
+export const loginThrottle: ThrottlerOptions[] = [
   { name: 'ip', ttl: MINUTE, limit: 20 },
   {
     name: 'email',
